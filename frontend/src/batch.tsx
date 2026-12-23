@@ -26,8 +26,10 @@ export function Batch() {
   const rows: Row[] = result?.rows || [];
   const csv = rows.length
     ? [
-        Object.keys(rows[0]).join(","),
-        ...rows.map((r) => Object.values(r).join(",")),
+        (m.synthetic ? "modelSource," : "") + Object.keys(rows[0]).join(","),
+        ...rows.map(
+          (r) => (m.synthetic ? "synthetic," : "") + Object.values(r).join(","),
+        ),
       ].join("\n")
     : "";
   const values = Object.values<number>(result?.shap || {});
@@ -43,7 +45,10 @@ export function Batch() {
         <h2>Score complete baskets · {m.best}</h2>
         <p>
           UTF-8 CSV · up to 5,000 distinct single-unit lines · 1 MB. Use
-          alphanumeric codes and anonymous IDs. Processed locally in memory.
+          alphanumeric codes and anonymous IDs.{" "}
+          {m.synthetic
+            ? "Use fictional orders only. Files are sent to the demo server for in-memory scoring. Never upload personal or confidential data."
+            : "Processed locally in memory."}
         </p>
         <a
           download="ReturnLens-template.csv"
@@ -51,6 +56,24 @@ export function Batch() {
         >
           Download CSV header
         </a>
+        {m.synthetic && (
+          <button
+            type="button"
+            onClick={() =>
+              score(
+                new File(
+                  [
+                    columns.join(",") +
+                      "\nDemo1,DemoA,M,Blue,PG1,Card,35,40,0,1,0,0,-1,0,0\nDemo1,DemoA,L,Blue,PG1,Card,35,40,0,1,0,0,-1,0,0",
+                  ],
+                  "synthetic.csv",
+                ),
+              )
+            }
+          >
+            Try a fictional basket
+          </button>
+        )}
         <details>
           <summary>Fields and supported values</summary>One row per item. Price
           and RRP must be positive. Voucher is 0 or 1. Season is month 1–12.
@@ -110,7 +133,11 @@ export function Batch() {
           </small>
           <a
             href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv)}
-            download="ReturnLens-predictions.csv"
+            download={
+              m.synthetic
+                ? "ReturnLens-synthetic-predictions.csv"
+                : "ReturnLens-predictions.csv"
+            }
           >
             Export predictions CSV
           </a>

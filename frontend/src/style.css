@@ -493,3 +493,30 @@ details {
     padding: 4px;
   }
 }
+
+.demo-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 12px 3%;
+  background: #def5ef;
+  color: #12574f;
+  font-size: 13px;
+}
+.demo-banner b {
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: 12px;
+}
+.demo-banner a {
+  margin-left: auto;
+  color: inherit;
+  background: transparent;
+  padding: 0;
+  text-decoration: underline;
+}
+@media print {
+  .demo-banner { display: block; color: black; }
+  .demo-banner b { margin-right: 10px; }
+}

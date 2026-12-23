@@ -52,3 +52,6 @@ playwright-report/
 .vscode/
 .idea/
 .public-venv/
+.demo/
+.demo-build-*/
+dist-demo/

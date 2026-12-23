@@ -146,7 +146,7 @@ export function Predictor({ r }: { r: Row }) {
                 : "Keep standard support available."}
             </article>
             <Chart
-              title="SHAP contributions · positive raises risk"
+              title="SHAP contributions · positive raises raw model score"
               horizontal
               series={[
                 {
@@ -167,7 +167,9 @@ export function Predictor({ r }: { r: Row }) {
 }
 
 export function Review({ r }: { r: Row }) {
-  const key = "ReturnLens.review.baskets." + r.splits[2][1];
+  const key =
+    (r.synthetic ? "ReturnLens.demo.review." : "ReturnLens.review.baskets.") +
+    r.splits[2][1];
   const [done, set] = useState<string[]>(
     JSON.parse(localStorage.getItem(key) || "[]"),
   );
@@ -214,10 +216,14 @@ export function Performance({ r }: { r: Row }) {
   return (
     <>
       <article>
-        <h2>{r.best} | Historical monitoring</h2>Validation reference from March
-        23 to May 31, 2015. Test ROC-AUC {r.test.ROC.toFixed(3)}, Brier{" "}
-        {r.test.Brier.toFixed(4)}. June includes only four test days. Metrics
-        use item outcomes at a 50% cutoff. Open Model lab for experiments.
+        <h2>
+          {r.best} |{" "}
+          {r.synthetic ? "Synthetic monitoring" : "Historical monitoring"}
+        </h2>
+        Validation reference from March 23 to May 31, 2015. Test ROC-AUC{" "}
+        {r.test.ROC.toFixed(3)}, Brier {r.test.Brier.toFixed(4)}. June includes
+        only four test days. Metrics use item outcomes at a 50% cutoff. Open
+        Model lab for experiments.
       </article>
       <div className="pair">
         {["roc", "pr"].map((k) => (
@@ -270,7 +276,10 @@ export function Performance({ r }: { r: Row }) {
         Population stability index (PSI) compares shares in reference quantile
         bins. KS measures the largest gap between cumulative distributions.
         Larger values signal more shift. Seasonality and product mix can also
-        explain changes. Historical comparisons only.
+        explain changes.{" "}
+        {r.synthetic
+          ? "Simulated comparisons only."
+          : "Historical comparisons only."}
       </article>
       <Table
         rows={changes.map((v: Row) => ({

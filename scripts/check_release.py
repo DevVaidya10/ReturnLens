@@ -12,7 +12,7 @@ def git(*args):
 allowed = re.compile(
     r"(?:\.dockerignore|\.gitignore|\.env\.example|Dockerfile|README\.md|LICENSE|"
     r"\.github/workflows/public\.yml|(?:setup|start)\.ps1|"
-    r"backend/requirements(?:-public)?\.txt|(?:backend/app/(?:services/)?|ml/|tests/|scripts/)\w+\.py|"
+    r"backend/requirements(?:-public|-demo)?\.txt|(?:backend/app/(?:services/)?|ml/|tests/|scripts/)\w+\.py|"
     r"docs/(?:[\w-]+\.md|ReturnLens-template\.csv)|notebooks/\w+\.ipynb|"
     r"frontend/(?:(?:index|calculator)\.html|(?:package(?:-lock)?|tsconfig)\.json|"
     r"vite\.config\.ts|src/[\w.]+\.(?:tsx?|css)|tests/[\w.]+\.(?:ts|mjs)))"

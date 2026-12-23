@@ -62,6 +62,9 @@ function Dashboard({ r }: { r: Row }) {
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, []);
+  useEffect(() => {
+    if (r.synthetic) document.title = "ReturnLens | Synthetic demo";
+  }, [r.synthetic]);
   const [min, max] = r.splits[2];
   const [start, from] = useState(min),
     [end, to] = useState(max),
@@ -129,7 +132,7 @@ function Dashboard({ r }: { r: Row }) {
         <footer>
           <Layers size={18} />
           <span>
-            DMC 2016
+            {r.synthetic ? "Synthetic demo" : "DMC 2016"}
             <br />
             Fashion retail
           </span>
@@ -164,6 +167,16 @@ function Dashboard({ r }: { r: Row }) {
           </button>
           <b>{r.best}</b>
         </header>
+        {r.synthetic && (
+          <div className="demo-banner">
+            <b>Synthetic demo</b>
+            <span>
+              Fictional orders, customers and outcomes. Model scores and savings
+              illustrate this simulation only.
+            </span>
+            <a href="/assets/licenses.md">Licenses</a>
+          </div>
+        )}
         <section key={page} className="stack">
           <div className="bar">
             <h1>{names[page]}</h1>
@@ -202,7 +215,8 @@ function Dashboard({ r }: { r: Row }) {
           {filtered && (
             <div className="bar">
               <small>
-                Basket items | {start} to {end} | DMC 2016
+                Basket items | {start} to {end} |{" "}
+                {r.synthetic ? "Synthetic demo" : "DMC 2016"}
               </small>
             </div>
           )}
@@ -248,6 +262,8 @@ function Dashboard({ r }: { r: Row }) {
 }
 function App() {
   const { value, error } = useApi("report");
+  if (value && import.meta.env.MODE === "demo" && !value.synthetic)
+    return <Status error="Synthetic data required." />;
   return value ? <Dashboard r={value} /> : <Status error={error} />;
 }
 createRoot(document.getElementById("root")!).render(<App />);

@@ -167,8 +167,11 @@ export function Explorer({
       new URLSearchParams({ q, page: String(page), sort, desc: String(desc) }),
   );
   const csv = [
-    "category,items,observed,predicted",
-    ...d.groups.map((g: Row) => Object.values(g).join(",")),
+    (report.synthetic ? "source," : "") + "category,items,observed,predicted",
+    ...d.groups.map(
+      (g: Row) =>
+        (report.synthetic ? "synthetic," : "") + Object.values(g).join(","),
+    ),
   ].join("\n");
   return (
     <>
@@ -203,7 +206,11 @@ export function Explorer({
           }}
         />
         <a
-          download="ReturnLens-groups.csv"
+          download={
+            report.synthetic
+              ? "ReturnLens-synthetic-groups.csv"
+              : "ReturnLens-groups.csv"
+          }
           href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv)}
         >
           <Download size={16} />

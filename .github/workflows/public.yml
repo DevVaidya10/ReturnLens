@@ -1,4 +1,4 @@
-name: Public container
+name: Synthetic portfolio
 on:
   push:
   pull_request:
@@ -8,6 +8,9 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    env:
+      PORT: '8197'
+      RETURNLENS_TEST_DEMO: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,6 +18,16 @@ jobs:
       - run: python3 scripts/check_release.py
       - run: docker build -t returnlens-check .
       - run: |
-          docker run -d --name check --read-only -p 127.0.0.1:8197:8197 -e PORT=8197 returnlens-check
-          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8197/healthz
-          PORT=8197 python3 scripts/smoke_public.py
+          docker run -d --name check --read-only --tmpfs /tmp:rw,size=128m -p 127.0.0.1:8197:8197 -e PORT returnlens-check
+          curl -fsS --retry 8 --retry-delay 3 --retry-connrefused http://127.0.0.1:8197/healthz
+          python3 scripts/smoke_demo.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
+      - if: failure()
+        run: docker logs check

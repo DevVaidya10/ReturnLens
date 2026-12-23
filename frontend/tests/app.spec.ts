@@ -1,9 +1,17 @@
 import { test, expect } from "@playwright/test";
-test.use({ channel: "msedge" });
+const demo = process.env.RETURNLENS_TEST_DEMO === "1";
+test.use({
+  channel: process.platform === "win32" ? "msedge" : undefined,
+  baseURL: demo
+    ? "http://127.0.0.1:" + (process.env.PORT || "8197")
+    : "http://127.0.0.1:8000",
+});
 test("ReturnLens workflows", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("http://127.0.0.1:8000/");
+  await page.goto("/");
+  if (demo)
+    await expect(page.locator(".demo-banner")).toContainText("Synthetic demo");
   const visit = async (title: string) =>
     page.getByTitle(title, { exact: true }).click();
   await expect(page.locator(".js-plotly-plot")).toHaveCount(2);

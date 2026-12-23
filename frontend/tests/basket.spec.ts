@@ -1,12 +1,20 @@
 ﻿import { test, expect } from "@playwright/test";
-test.use({ channel: "msedge" });
+const demo = process.env.RETURNLENS_TEST_DEMO === "1";
+test.use({
+  channel: process.platform === "win32" ? "msedge" : undefined,
+  baseURL: demo
+    ? "http://127.0.0.1:" + (process.env.PORT || "8197")
+    : "http://127.0.0.1:8000",
+});
 test("Basket intelligence, optimization and CSV validation", async ({
   page,
 }) => {
   test.setTimeout(120000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("http://127.0.0.1:8000/");
+  await page.goto("/");
+  if (demo)
+    await expect(page.locator(".demo-banner")).toContainText("Synthetic demo");
   const visit = async (title: string) =>
     page.getByTitle(title, { exact: true }).click();
   await visit("Customer intelligence");
@@ -32,13 +40,15 @@ test("Basket intelligence, optimization and CSV validation", async ({
     });
   await upload("invalid");
   await expect(page.getByText(/exact CSV header/)).toBeVisible();
-  const columns = await (
-    await page.request.get("http://127.0.0.1:8000/api/v2/schema")
-  ).json();
-  await upload(
-    columns.join(",") +
-      "\no1,a1,M,red,PG1,BPRG,35,40,0,1,0,0,-1,0,0\no1,a1,L,red,PG1,BPRG,35,40,0,1,0,0,-1,0,0",
-  );
+  const columns = await (await page.request.get("/api/v2/schema")).json();
+  if (demo) {
+    await page.getByText("Try a fictional basket").click();
+    await expect(page.getByText("Export predictions CSV")).toBeVisible();
+  } else
+    await upload(
+      columns.join(",") +
+        "\no1,a1,M,red,PG1,BPRG,35,40,0,1,0,0,-1,0,0\no1,a1,L,red,PG1,BPRG,35,40,0,1,0,0,-1,0,0",
+    );
   await expect(page.getByText("Export predictions CSV")).toBeVisible({
     timeout: 20000,
   });
@@ -51,7 +61,9 @@ test("Basket intelligence, optimization and CSV validation", async ({
   await visit("Executive overview");
   await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
   await page.pdf({
-    path: "../reports/ReturnLens-executive.pdf",
+    path: demo
+      ? "test-results/synthetic.pdf"
+      : "../reports/ReturnLens-executive.pdf",
     landscape: true,
     printBackground: true,
   });

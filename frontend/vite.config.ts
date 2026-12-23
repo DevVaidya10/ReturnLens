@@ -4,12 +4,18 @@ export default defineConfig(({ mode }) => ({
   plugins: [tailwindcss()],
   server: { proxy: { "/api": "http://127.0.0.1:8000" } },
   build:
-    mode === "calculator"
+    mode === "demo"
       ? {
-          outDir: "dist-public",
+          outDir: "dist-demo",
           copyPublicDir: false,
           license: { fileName: "assets/licenses.md" },
-          rolldownOptions: { input: "calculator.html" },
         }
-      : {},
+      : mode === "calculator"
+        ? {
+            outDir: "dist-public",
+            copyPublicDir: false,
+            license: { fileName: "assets/licenses.md" },
+            rolldownOptions: { input: "calculator.html" },
+          }
+        : {},
 }));

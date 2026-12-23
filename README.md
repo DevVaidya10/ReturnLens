@@ -1,13 +1,25 @@
 # ReturnLens
 E-Commerce Return Risk & Loss Optimization
 
-ReturnLens estimates item return risk at checkout and evaluates voluntary outreach under a fixed budget. All modules share one CatBoost model, basket population and chronological evaluation. On 329,004 historical test items it reached ROC-AUC 0.6967 and Brier 0.2204. Financial projections use assumptions.
+## Public portfolio | Synthetic retail simulation
 
-[Case study and architecture](docs/ReturnLens-V2.md) | [Model card](docs/model-card.md) | [CSV template](docs/ReturnLens-template.csv)
+Explore all 12 dashboard pages on fictional orders. The demo trains its own model, calculates SHAP contributions, flags unusual simulated customer profiles and compares policy costs. Its metrics describe generated outcomes only. No customer records, fitted models or statistics from the private study are used to create it.
 
-## Public calculator
+[Deployment guide and release checks](docs/deployment.md) | [Synthetic generator](ml/demo.py) | [CSV header](docs/ReturnLens-template.csv)
 
-[Deployment, release checks and data rights](docs/deployment.md)
+### Run on Windows with the existing research environment
+
+```powershell
+.venv/Scripts/python -m ml.demo
+npm.cmd --prefix frontend run build:demo
+.venv/Scripts/python -m backend.app.demo
+```
+
+After the first build, only the last command is required. Open http://127.0.0.1:8197. The Docker build generates its own assets from source. A clean checkout needs no research setup.
+
+Try **Risk predictor**, set a comparison baseline, then change basket units to 3, other items total to 80 and sizes to 3. Recalculate and inspect the SHAP bars. **Bulk predictions** includes a fictional basket button. **Pattern review** stores review status in this browser. **Policy simulator** shows how assumed changes affect contribution.
+
+## Standalone calculator (optional)
 
 A clean checkout can run the return policy calculator without downloading data or loading trained models. It accepts aggregate totals and compares costs under two policies. The full historical dashboard remains a separate local application.
 
@@ -21,11 +33,17 @@ npm --prefix frontend run build:public
 .venv/bin/python -m backend.app.public
 ```
 
-Open http://127.0.0.1:8000. See the deployment guide for Windows, Docker and tests.
+Open http://127.0.0.1:8000. Stop the research server first or select a free PORT. On Windows with the research environment installed, run `npm.cmd --prefix frontend run build:public` then `.venv/Scripts/python -m backend.app.public`. Use `python scripts/smoke_public.py` for calculator checks.
 
-A local decision-support application for historical fashion retail. React and Plotly call FastAPI on the same origin. DuckDB audits the labelled file. SQL windows build chronological features. Joblib stores complete estimation pipelines. The server loads pre-scored test Parquet and caches recent selections in memory.
+## Private research version
 
-## Full dashboard for authorized local research
+React and Plotly call FastAPI on the same origin. DuckDB audits the labelled file. SQL windows build chronological features. Joblib stores complete estimation pipelines. The server loads pre-scored test Parquet and caches recent selections in memory.
+
+ReturnLens estimates item return risk at checkout and evaluates voluntary outreach under a fixed budget. All research modules share one CatBoost model, basket population and chronological evaluation. On 329,004 historical test items it reached ROC-AUC 0.6967 and Brier 0.2204. Financial projections use assumptions.
+
+[Case study and architecture](docs/ReturnLens-V2.md) | [Model card](docs/model-card.md) | [CSV template](docs/ReturnLens-template.csv)
+
+### Authorized local research setup
 
 Only proceed if authorized to use the source data. Skip setup when local artifacts already exist. On a fresh research machine run `./setup.ps1` once to install dependencies, download data, train and build. Launch with `./start.ps1`. Stop the server before retraining. The individual steps below are equivalent.
 
