@@ -1,0 +1,20 @@
+name: Public container
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check_release.py
+      - run: docker build -t returnlens-check .
+      - run: |
+          docker run -d --name check --read-only -p 127.0.0.1:8197:8197 -e PORT=8197 returnlens-check
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8197/healthz
+          PORT=8197 python3 scripts/smoke_public.py
