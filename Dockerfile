@@ -24,5 +24,5 @@ COPY backend/app/services/finance.py backend/app/services/
 COPY --from=training /app/.demo/ .demo/
 COPY --from=web /build/frontend/dist-demo/ frontend/dist-demo/
 USER 10001:10001
-HEALTHCHECK --interval=30s --timeout=5s CMD ["python", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ['PORT']+'/healthz',timeout=3)"]
+HEALTHCHECK --start-period=60s --interval=10s --timeout=5s --retries=3 CMD ["python", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ['PORT']+'/healthz',timeout=3)"]
 CMD ["python", "-m", "backend.app.demo"]

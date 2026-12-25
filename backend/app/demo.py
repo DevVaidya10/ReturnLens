@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 import uvicorn
@@ -37,8 +38,15 @@ def verify(folder):
 
 
 def serve():
+    started = time.monotonic()
+    host = os.getenv("HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", "8197"))
+    if not 1 <= port <= 65535:
+        raise ValueError("Invalid PORT")
+    print(f"Preparing synthetic demo for {host}:{port}", flush=True)
     folder = ROOT / ".demo"
     verify(folder)
+    print("Verified synthetic artifacts. Loading model and test rows.", flush=True)
     if any(k in sys.modules for k in ("backend.app.main", "backend.app.basket")):
         raise RuntimeError("Start the demo in a separate Python process")
     # All relative research loaders run inside the verified demo directory.
@@ -72,12 +80,10 @@ def serve():
     if not (dist / "index.html").is_file():
         raise RuntimeError("Run npm --prefix frontend run build:demo")
     app.mount("/", StaticFiles(directory=dist, html=True))
-    port = int(os.getenv("PORT", "8197"))
-    if not 1 <= port <= 65535:
-        raise ValueError("Invalid PORT")
+    print(f"Loaded {len(orders)} synthetic rows in {time.monotonic() - started:.2f}s", flush=True)
     uvicorn.run(
         app,
-        host=os.getenv("HOST", "127.0.0.1"),
+        host=host,
         port=port,
         proxy_headers=False,
         access_log=False,

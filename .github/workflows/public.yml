@@ -12,22 +12,56 @@ jobs:
       PORT: '8197'
       RETURNLENS_TEST_DEMO: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: python3 scripts/check_release.py
       - run: docker build -t returnlens-check .
-      - run: |
-          docker run -d --name check --read-only --tmpfs /tmp:rw,size=128m -p 127.0.0.1:8197:8197 -e PORT returnlens-check
-          curl -fsS --retry 8 --retry-delay 3 --retry-connrefused http://127.0.0.1:8197/healthz
-          python3 scripts/smoke_demo.py
-      - uses: actions/setup-node@v4
+      - name: Start read-only demo
+        run: |
+          docker run -d --name check --read-only --tmpfs /tmp:rw,size=128m,mode=1777 \
+            -p "127.0.0.1:$PORT:$PORT" -e PORT returnlens-check
+      - name: Wait for model loading and HTTP readiness
+        timeout-minutes: 3
+        run: |
+          # Docker can accept a TCP connection before Uvicorn has bound its socket.
+          deadline=$((SECONDS + 120))
+          while true; do
+            state=$(docker inspect --format '{{.State.Status}}/{{.State.Health.Status}}' check)
+            echo "After ${SECONDS}s: $state"
+            case "$state" in
+              running/healthy) break ;;
+              running/starting) ;;
+              *) echo "::error::Unexpected container state: $state"; exit 1 ;;
+            esac
+            if (( SECONDS >= deadline )); then
+              echo "::error::Demo startup exceeded 120 seconds"
+              exit 1
+            fi
+            sleep 2
+          done
+          curl --fail --show-error --silent --connect-timeout 3 --max-time 10 "http://127.0.0.1:$PORT/healthz"
+          docker stats --no-stream check
+      - name: Exercise synthetic API
+        run: python3 scripts/smoke_demo.py
+      - uses: actions/setup-node@v6
         with:
           node-version: 26
+          package-manager-cache: false
       - working-directory: frontend
         run: |
           npm ci
           npx playwright install --with-deps chromium
           npm test
-      - if: failure()
-        run: docker logs check
+      - name: Inspect container on failure
+        if: failure()
+        run: |
+          docker ps -a --no-trunc --filter name=check
+          if docker container inspect check >/dev/null; then
+            docker logs --timestamps check
+            docker inspect --format 'State={{json .State}} Ports={{json .NetworkSettings.Ports}} ReadOnly={{.HostConfig.ReadonlyRootfs}} MemoryLimit={{.HostConfig.Memory}}' check
+            if [[ $(docker inspect --format '{{.State.Running}}' check) == true ]]; then
+              docker stats --no-stream check
+              docker exec check sh -c 'id; echo "HOST=$HOST PORT=$PORT"; df -h /tmp; ls -ld /tmp .demo .demo/manifest.json .demo/models/* .demo/reports/* .demo/data/processed/* frontend/dist-demo/index.html'
+            fi
+          fi
